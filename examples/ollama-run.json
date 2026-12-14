@@ -1,0 +1,286 @@
+{
+  "schema": "briefwork-run/v1",
+  "task": "Prepare a warehouse change handoff for the morning team",
+  "format": "brief",
+  "planner": "ollama",
+  "status": "needs_review",
+  "plan": [
+    {
+      "id": "R1",
+      "label": "Which carrier pickup window changed?"
+    },
+    {
+      "id": "R2",
+      "label": "Which cold storage inspection remains open?"
+    },
+    {
+      "id": "R3",
+      "label": "Who authorized the dispatch restart?"
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "name": "dispatch-log.txt"
+    },
+    {
+      "id": "S2",
+      "name": "shift-notes.md"
+    },
+    {
+      "id": "S3",
+      "name": "handoff-policy.txt"
+    }
+  ],
+  "sections": [
+    {
+      "id": "R1",
+      "requirement": "Which carrier pickup window changed?",
+      "evidence": [
+        {
+          "id": "S1L1",
+          "name": "dispatch-log.txt",
+          "line": 1,
+          "quote": "08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2."
+        },
+        {
+          "id": "S1L2",
+          "name": "dispatch-log.txt",
+          "line": 2,
+          "quote": "08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "requirement": "Which cold storage inspection remains open?",
+      "evidence": [
+        {
+          "id": "S2L1",
+          "name": "shift-notes.md",
+          "line": 1,
+          "quote": "Cold storage inspection remains open in Zone B until a replacement sensor is fitted."
+        },
+        {
+          "id": "S2L2",
+          "name": "shift-notes.md",
+          "line": 2,
+          "quote": "The replacement sensor is still pending for the cold storage inspection in Zone B."
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "requirement": "Who authorized the dispatch restart?",
+      "evidence": []
+    }
+  ],
+  "verification": {
+    "checks": [
+      {
+        "id": "R1",
+        "status": "supported"
+      },
+      {
+        "id": "R2",
+        "status": "supported"
+      },
+      {
+        "id": "R3",
+        "status": "gap"
+      }
+    ],
+    "supported": 2,
+    "total": 3
+  },
+  "trace": [
+    {
+      "tool": "plan",
+      "result": {
+        "format": "brief",
+        "steps": [
+          {
+            "id": "R1",
+            "label": "Which carrier pickup window changed?"
+          },
+          {
+            "id": "R2",
+            "label": "Which cold storage inspection remains open?"
+          },
+          {
+            "id": "R3",
+            "label": "Who authorized the dispatch restart?"
+          }
+        ]
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "search",
+      "result": {
+        "requirement": "R1",
+        "query": "carrier pickup window changed",
+        "matches": [
+          "S1L1",
+          "S1L2"
+        ]
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "read",
+      "result": {
+        "id": "S1L1",
+        "name": "dispatch-log.txt",
+        "line": 1,
+        "quote": "08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2."
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "cite",
+      "result": {
+        "requirement": "R1",
+        "citation": "S1L1"
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "read",
+      "result": {
+        "id": "S1L2",
+        "name": "dispatch-log.txt",
+        "line": 2,
+        "quote": "08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30."
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "cite",
+      "result": {
+        "requirement": "R1",
+        "citation": "S1L2"
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "draft",
+      "result": {
+        "requirement": "R1",
+        "citations": 2
+      },
+      "selectedBy": "controller"
+    },
+    {
+      "tool": "search",
+      "result": {
+        "requirement": "R2",
+        "query": "cold storage inspection remains open",
+        "matches": [
+          "S2L1",
+          "S2L2"
+        ]
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "read",
+      "result": {
+        "id": "S2L1",
+        "name": "shift-notes.md",
+        "line": 1,
+        "quote": "Cold storage inspection remains open in Zone B until a replacement sensor is fitted."
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "cite",
+      "result": {
+        "requirement": "R2",
+        "citation": "S2L1"
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "read",
+      "result": {
+        "id": "S2L2",
+        "name": "shift-notes.md",
+        "line": 2,
+        "quote": "The replacement sensor is still pending for the cold storage inspection in Zone B."
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "cite",
+      "result": {
+        "requirement": "R2",
+        "citation": "S2L2"
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "draft",
+      "result": {
+        "requirement": "R2",
+        "citations": 2
+      },
+      "selectedBy": "controller"
+    },
+    {
+      "tool": "search",
+      "result": {
+        "requirement": "R3",
+        "query": "authorized dispatch restart",
+        "matches": []
+      },
+      "selectedBy": "ollama"
+    },
+    {
+      "tool": "search",
+      "result": {
+        "requirement": "R3",
+        "query": "authorized dispatch",
+        "matches": []
+      },
+      "selectedBy": "controller"
+    },
+    {
+      "tool": "gap",
+      "result": {
+        "requirement": "R3",
+        "citations": 0
+      },
+      "selectedBy": "controller"
+    },
+    {
+      "tool": "verify",
+      "result": {
+        "checks": [
+          {
+            "id": "R1",
+            "status": "supported"
+          },
+          {
+            "id": "R2",
+            "status": "supported"
+          },
+          {
+            "id": "R3",
+            "status": "gap"
+          }
+        ],
+        "supported": 2,
+        "total": 3
+      },
+      "selectedBy": "controller"
+    },
+    {
+      "tool": "handoff",
+      "result": {
+        "status": "needs_review"
+      },
+      "selectedBy": "controller"
+    }
+  ]
+}

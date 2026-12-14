@@ -1,0 +1,23 @@
+{
+  "task": "Prepare a warehouse change handoff for the morning team",
+  "format": "brief",
+  "requirements": [
+    "Which carrier pickup window changed?",
+    "Which cold storage inspection remains open?",
+    "Who authorized the dispatch restart?"
+  ],
+  "sources": [
+    {
+      "name": "dispatch-log.txt",
+      "text": "08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2.\n08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30.\n09:10 — Routine dispatch inspection confirmed packaging stock levels."
+    },
+    {
+      "name": "shift-notes.md",
+      "text": "Cold storage inspection remains open in Zone B until a replacement sensor is fitted.\nThe replacement sensor is still pending for the cold storage inspection in Zone B.\nThe morning team should leave loading bay signage in place."
+    },
+    {
+      "name": "handoff-policy.txt",
+      "text": "The roster lists the incoming crew. A sign-off must be recorded before resuming normal operations."
+    }
+  ]
+}

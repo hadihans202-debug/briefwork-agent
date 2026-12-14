@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vlygZtaQ83k3hrdP4xrtNA0+Vlj8Oj1uEsC4BUDFzUc='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Briefwork Agent</title><style>:root{color-scheme:light;--ink:#132a28;--muted:#4c5f5b;--paper:#fff;--back:#edf2ef;--border:#cdd9d2;--accent:#08604e;--wash:#e1efe7;--amber:#804510;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.shell{width:min(1260px,94%);margin:auto}header{background:#0e352e;color:#edf9f4}.top,.heading,.actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.top,.heading{justify-content:space-between}.top{min-height:54px}.identity{font-weight:800;letter-spacing:-.02em}#mode{color:#b9ded2;font-size:.84rem}.intro{padding:1.7rem 0 1.3rem}.intro p{margin-top:.45rem}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.055em;line-height:1.07}h2{font-size:1.1rem}h3{font-size:.96rem}p,small{color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:1rem;align-items:start;margin-bottom:2rem}.right{display:grid;gap:1rem;min-width:0}.card{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:1rem 1.05rem;min-width:0;overflow-wrap:anywhere}.heading{margin-bottom:.8rem}.sub{margin:.7rem 0 .4rem}.actions{margin:.5rem 0}label{font-weight:650;display:block;margin:.55rem 0}label small{font-weight:400;margin-left:.3rem}textarea,input,select,button,.file-control{font:inherit;color:inherit;border:1px solid #aebfb4;border-radius:8px;background:white;padding:.45rem .65rem;max-width:100%}textarea,input{width:100%;display:block;margin-top:.22rem}textarea{resize:vertical}button,.file-control{cursor:pointer;font-weight:650;font-size:.87rem}button:hover,.file-control:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:disabled{cursor:default;opacity:.54}:focus-visible{outline:3px solid #ad6c12;outline-offset:2px}.file-control{position:relative;margin:0;overflow:hidden}.file-control input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.file-control:focus-within{outline:3px solid #ad6c12;outline-offset:2px}summary{cursor:pointer;color:var(--accent);font-weight:600}.source{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:.3rem 0}.source span{min-width:0;overflow-wrap:anywhere}#notice{min-height:1.3rem;color:var(--accent)}#notice.error,.gap{color:var(--amber)}.outcome{padding:.65rem .75rem;background:var(--wash);border-radius:8px;margin-bottom:.6rem}.section{padding:.7rem 0;border-bottom:1px solid var(--border)}.section:last-child{border:0}blockquote{margin:.35rem 0;padding:.3rem .55rem;border-left:3px solid #7baa91;background:#f5f8f5;white-space:pre-wrap}.section small{display:block}#trace{margin:.35rem 0 0;padding-left:1.35rem;max-height:24rem;overflow:auto}#trace li{margin:.32rem 0}.trace-meta{font-size:.83rem}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.intro{padding:1.2rem 0 1rem}.card{padding:.75rem}}</style></head>
+<body><header><div class="shell top"><span class="identity">Briefwork Agent</span><span id="mode">Browser demo</span></div></header>
+<main class="shell"><section class="intro"><h1>Give the agent a brief.</h1><p>Add sources and questions. Follow the tool calls, review the cited lines, and decide what still needs review.</p></section>
+<div class="workspace">
+<section class="card intake" aria-labelledby="intake-title"><div class="heading"><h2 id="intake-title">Task setup</h2><button type="button" id="example">Load example</button></div>
+<label>Task<textarea id="task" rows="2" maxlength="300" placeholder="Prepare a handoff for the morning shift"></textarea></label>
+<label>Questions or checks <small>One per line, up to six</small><textarea id="questions" rows="4" placeholder="Which pickup window changed?&#10;Which inspection remains open?"></textarea></label>
+<label for="format">Output</label><select id="format"><option value="brief">Review brief</option><option value="checklist">Evidence checklist</option></select>
+<div class="heading sub"><h3>Sources</h3><label class="file-control">Add text files<input id="files" type="file" accept=".txt,.md,text/plain,text/markdown" multiple></label></div>
+<div id="sources"></div>
+<details id="paste"><summary>Paste source text</summary><label>Source name<input id="source-name" maxlength="140"></label><label>Text<textarea id="source-text" rows="4"></textarea></label><button type="button" id="add-source">Add source</button></details>
+<div class="actions"><button class="primary" type="button" id="run">Run task</button><button type="button" id="stop" disabled>Stop</button><button type="button" id="save-task">Save task</button><button type="button" id="open-task">Open task</button><input id="task-file" type="file" accept=".json,application/json" hidden></div>
+<p id="notice" role="status"></p></section>
+<div class="right"><section class="card result" aria-labelledby="result-title"><div class="heading"><h2 id="result-title">Handoff</h2><div class="actions"><button type="button" id="download-md" disabled>Markdown</button><button type="button" id="download-json" disabled>Run JSON</button></div></div>
+<div id="result"><p>Run a task to see its citations and open questions.</p></div></section>
+<section class="card" aria-labelledby="trace-title"><div class="heading"><h2 id="trace-title">Tool activity</h2><button type="button" id="replay" hidden>Open verified model run</button></div>
+<ol id="trace" aria-label="Tool calls"></ol></section>
+</div></div>
+</main><script>
+"use strict";
+const SAMPLE = {"task":"Prepare a warehouse change handoff for the morning team","format":"brief","requirements":["Which carrier pickup window changed?","Which cold storage inspection remains open?","Who authorized the dispatch restart?"],"sources":[{"name":"dispatch-log.txt","text":"08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2.\n08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30.\n09:10 — Routine dispatch inspection confirmed packaging stock levels."},{"name":"shift-notes.md","text":"Cold storage inspection remains open in Zone B until a replacement sensor is fitted.\nThe replacement sensor is still pending for the cold storage inspection in Zone B.\nThe morning team should leave loading bay signage in place."},{"name":"handoff-policy.txt","text":"The roster lists the incoming crew. A sign-off must be recorded before resuming normal operations."}]};
+const REPLAY = {"schema":"briefwork-run/v1","task":"Prepare a warehouse change handoff for the morning team","format":"brief","planner":"ollama","status":"needs_review","plan":[{"id":"R1","label":"Which carrier pickup window changed?"},{"id":"R2","label":"Which cold storage inspection remains open?"},{"id":"R3","label":"Who authorized the dispatch restart?"}],"sources":[{"id":"S1","name":"dispatch-log.txt"},{"id":"S2","name":"shift-notes.md"},{"id":"S3","name":"handoff-policy.txt"}],"sections":[{"id":"R1","requirement":"Which carrier pickup window changed?","evidence":[{"id":"S1L1","name":"dispatch-log.txt","line":1,"quote":"08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2."},{"id":"S1L2","name":"dispatch-log.txt","line":2,"quote":"08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30."}]},{"id":"R2","requirement":"Which cold storage inspection remains open?","evidence":[{"id":"S2L1","name":"shift-notes.md","line":1,"quote":"Cold storage inspection remains open in Zone B until a replacement sensor is fitted."},{"id":"S2L2","name":"shift-notes.md","line":2,"quote":"The replacement sensor is still pending for the cold storage inspection in Zone B."}]},{"id":"R3","requirement":"Who authorized the dispatch restart?","evidence":[]}],"verification":{"checks":[{"id":"R1","status":"supported"},{"id":"R2","status":"supported"},{"id":"R3","status":"gap"}],"supported":2,"total":3},"trace":[{"tool":"plan","result":{"format":"brief","steps":[{"id":"R1","label":"Which carrier pickup window changed?"},{"id":"R2","label":"Which cold storage inspection remains open?"},{"id":"R3","label":"Who authorized the dispatch restart?"}]},"selectedBy":"ollama"},{"tool":"search","result":{"requirement":"R1","query":"carrier pickup window changed","matches":["S1L1","S1L2"]},"selectedBy":"ollama"},{"tool":"read","result":{"id":"S1L1","name":"dispatch-log.txt","line":1,"quote":"08:20 — Carrier pickup window moved from 09:00 to 11:30 for Dock 2."},"selectedBy":"ollama"},{"tool":"cite","result":{"requirement":"R1","citation":"S1L1"},"selectedBy":"ollama"},{"tool":"read","result":{"id":"S1L2","name":"dispatch-log.txt","line":2,"quote":"08:34 — Carrier confirmed the revised pickup window for Dock 2 is 11:30."},"selectedBy":"ollama"},{"tool":"cite","result":{"requirement":"R1","citation":"S1L2"},"selectedBy":"ollama"},{"tool":"draft","result":{"requirement":"R1","citations":2},"selectedBy":"controller"},{"tool":"search","result":{"requirement":"R2","query":"cold storage inspection remains open","matches":["S2L1","S2L2"]},"selectedBy":"ollama"},{"tool":"read","result":{"id":"S2L1","name":"shift-notes.md","line":1,"quote":"Cold storage inspection remains open in Zone B until a replacement sensor is fitted."},"selectedBy":"ollama"},{"tool":"cite","result":{"requirement":"R2","citation":"S2L1"},"selectedBy":"ollama"},{"tool":"read","result":{"id":"S2L2","name":"shift-notes.md","line":2,"quote":"The replacement sensor is still pending for the cold storage inspection in Zone B."},"selectedBy":"ollama"},{"tool":"cite","result":{"requirement":"R2","citation":"S2L2"},"selectedBy":"ollama"},{"tool":"draft","result":{"requirement":"R2","citations":2},"selectedBy":"controller"},{"tool":"search","result":{"requirement":"R3","query":"authorized dispatch restart","matches":[]},"selectedBy":"ollama"},{"tool":"search","result":{"requirement":"R3","query":"authorized dispatch","matches":[]},"selectedBy":"controller"},{"tool":"gap","result":{"requirement":"R3","citations":0},"selectedBy":"controller"},{"tool":"verify","result":{"checks":[{"id":"R1","status":"supported"},{"id":"R2","status":"supported"},{"id":"R3","status":"gap"}],"supported":2,"total":3},"selectedBy":"controller"},{"tool":"handoff","result":{"status":"needs_review"},"selectedBy":"controller"}]};
+const ignored = new Set('a an and are as at be by can did do does for from had has have how i in is it its list make of on or our please provide see should show that the their them these they this to use was we were what when where which who will with would you your'.split(' '));
+
+function words(text) {
+  return [...new Set((text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])
+    .filter(word => !ignored.has(word)))];
+}
+
+function field(value, name, limit) {
+  if (typeof value !== 'string' || value.includes('\0') || !value.trim() || value.length > limit) {
+    throw new Error(name + ' must contain 1–' + limit + ' characters.');
+  }
+  return value.trim();
+}
+
+function makeWorkspace(input) {
+  const task = field(input?.task, 'Task', 300);
+  if (!Array.isArray(input.requirements) || !input.requirements.length || input.requirements.length > 6) {
+    throw new Error('Give 1–6 questions or checks.');
+  }
+  const requirements = input.requirements.map((item, index) => {
+    const label = field(item, 'Requirement', 180);
+    if (/[\r\n]/.test(label)) throw new Error('Keep each requirement on one line.');
+    const terms = words(label);
+    if (!terms.length) throw new Error('Each requirement needs at least one searchable word.');
+    return { id: 'R' + (index + 1), label, terms };
+  });
+  if (new Set(requirements.map(item => item.label.toLowerCase())).size !== requirements.length) {
+    throw new Error('Each requirement must be distinct.');
+  }
+  if (!Array.isArray(input.sources) || !input.sources.length || input.sources.length > 12) {
+    throw new Error('Add 1–12 text or Markdown files.');
+  }
+  let total = 0;
+  const passages = [];
+  const sources = input.sources.map((item, index) => {
+    const name = field(item?.name, 'Source name', 140);
+    if (/[\r\n]/.test(name)) throw new Error('Use a one-line source name.');
+    field(item.text, 'Source text', 160000);
+    total += item.text.length;
+    if (total > 600000) throw new Error('Keep the combined source text below 600,000 characters.');
+    const id = 'S' + (index + 1);
+    for (const [i, raw] of item.text.replace(/\r\n?/g, '\n').split('\n').entries()) {
+      const line = raw.trim();
+      if (!line) continue;
+      for (let offset = 0; offset < line.length; offset += 420) {
+        const quote = line.slice(offset, offset + 420);
+        const part = Math.floor(offset / 420) + 1;
+        passages.push({ id: id + 'L' + (i + 1) + (part > 1 ? 'P' + part : ''),
+          source: id, name, line: i + 1, quote, terms: words(quote) });
+        if (passages.length > 10000) throw new Error('Keep the source pack below 10,000 searchable passages.');
+      }
+    }
+    return { id, name };
+  });
+  return { task, requirements, sources, passages };
+}
+
+function relevance(requirement, passage) {
+  return requirement.terms.filter(term => passage.terms.includes(term)).length;
+}
+
+function search(workspace, requirement, query) {
+  const tokens = words(query);
+  const matches = workspace.passages.map(passage => ({
+    passage, score: tokens.filter(token => passage.terms.includes(token)).length,
+  })).filter(hit => hit.score && relevance(requirement, hit.passage) >= Math.min(2, requirement.terms.length))
+    .sort((a, b) => b.score - a.score || relevance(requirement, b.passage) - relevance(requirement, a.passage));
+  return matches.slice(0, 5).map(({ passage }) => passage);
+}
+
+const maxSteps = 62;
+const formats = ['brief', 'checklist'];
+const ranked = items => items.sort((a, b) => b.weight - a.weight || a.index - b.index);
+
+function optionsFor(ws, state) {
+  const offer = (op, label, attrs = {}) => ({ op, label, ...attrs });
+  if (!state.plan.length) return formats.flatMap(format => ws.requirements.slice(0, 2).map(requirement =>
+    offer('plan', 'Plan a ' + format + ', starting with ' + requirement.label, { format, first: requirement.id })));
+  if (state.verified) return [offer('handoff', 'Hand off the checked artifact')];
+  const req = ws.requirements.find(item => item.id === state.plan[state.current]);
+  if (!req) return [offer('verify', 'Check citations and requirement coverage')];
+  const run = state.work[req.id];
+  const queries = [...new Set([req.terms.join(' '), req.terms.slice(0, 2).join(' ')])];
+  const searchOptions = () => queries.filter(query => !run.searched.includes(query))
+    .map(query => offer('search', 'Search for ' + query, { query }));
+  if (!run.searched.length) return searchOptions();
+  const read = ranked(run.hits.filter(id => !run.read.includes(id)).map((id, index) => {
+    const passage = ws.passages.find(item => item.id === id);
+    return { passage, index, weight: relevance(req, passage) };
+  })).slice(0, 3).map(({ passage }) =>
+    offer('read', 'Read ' + passage.id + ' · ' + passage.quote.slice(0, 90), { id: passage.id }));
+  const cite = run.read.filter(id => !run.evidence.includes(id)).map(id => {
+    const passage = ws.passages.find(p => p.id === id);
+    return offer('cite', 'Cite ' + id + ' · ' + passage.quote.slice(0, 105), { id });
+  });
+  if (run.evidence.length >= 2) return [offer('draft', 'Draft this section with the verified excerpts')];
+  const finish = run.evidence.length ? [offer('draft', 'Draft this section with the selected evidence')] : [];
+  if (!read.length && !cite.length && !finish.length) {
+    const further = searchOptions();
+    return further.length ? further : [offer('gap', 'Flag this requirement for human follow-up')];
+  }
+  const decline = run.read.length && !run.evidence.length
+    ? [offer('gap', 'Flag this requirement if the excerpts do not answer it')] : [];
+  return [...cite, ...read, ...finish, ...decline];
+}
+
+function start(ws, format) {
+  return { task: ws.task, format: null, preferred: format, plan: [], current: 0, verified: null, done: false,
+    sections: [], work: Object.fromEntries(ws.requirements.map(req => [req.id, {
+      searched: [], hits: [], read: [], evidence: [],
+    }])), trace: [] };
+}
+
+function verify(ws, sections) {
+  const checks = ws.requirements.map(requirement => {
+    const record = sections.find(item => item.id === requirement.id);
+    if (!record?.evidence.length) return { id: requirement.id, status: 'gap' };
+    const citationsValid = record.evidence.every(citation => {
+      const source = ws.passages.find(item => item.id === citation.id);
+      return source && source.quote === citation.quote && source.name === citation.name &&
+        source.line === citation.line && relevance(requirement, source) >= Math.min(2, requirement.terms.length);
+    });
+    return { id: requirement.id, status: citationsValid ? 'supported' : 'invalid' };
+  });
+  return { checks, supported: checks.filter(item => item.status === 'supported').length, total: checks.length };
+}
+
+function perform(ws, state, action) {
+  const req = ws.requirements.find(item => item.id === state.plan[state.current]);
+  const run = req && state.work[req.id];
+  let result;
+  switch (action.op) {
+    case 'plan':
+      state.format = action.format;
+      state.plan = [action.first, ...ws.requirements.map(item => item.id).filter(id => id !== action.first)];
+      result = { format: state.format, steps: state.plan.map(id => ({ id, label: ws.requirements.find(item => item.id === id).label })) };
+      break;
+    case 'search': {
+      const found = search(ws, req, action.query);
+      run.searched.push(action.query);
+      run.hits = [...new Set([...run.hits, ...found.map(item => item.id)])];
+      result = { requirement: req.id, query: action.query, matches: found.map(item => item.id) };
+      break;
+    }
+    case 'read': {
+      run.read.push(action.id);
+      const { id, name, line, quote } = ws.passages.find(item => item.id === action.id);
+      result = { id, name, line, quote };
+      break;
+    }
+    case 'cite':
+      run.evidence.push(action.id);
+      result = { requirement: req.id, citation: action.id };
+      break;
+    case 'draft':
+    case 'gap': {
+      const evidence = run.evidence.map(id => {
+        const { name, line, quote } = ws.passages.find(item => item.id === id);
+        return { id, name, line, quote };
+      });
+      state.sections.push({ id: req.id, requirement: req.label, evidence });
+      state.current++;
+      result = { requirement: req.id, citations: evidence.length };
+      break;
+    }
+    case 'verify':
+      state.verified = verify(ws, state.sections);
+      result = state.verified;
+      break;
+    case 'handoff':
+      state.done = true;
+      result = { status: state.verified.supported === state.verified.total ? 'ready' : 'needs_review' };
+      break;
+  }
+  state.trace.push({ tool: action.op, result });
+  return result;
+}
+
+function offlineChooser({ options, preferred }) {
+  if (options[0].op === 'plan') return options.findIndex(option => option.format === preferred);
+  const drafted = options.findIndex(option => option.op === 'draft');
+  return drafted === -1 ? 0 : drafted;
+}
+
+async function runTask(input, { choose = offlineChooser, planner = 'browser', onStep = () => {}, signal } = {}) {
+  const ws = makeWorkspace(input);
+  const preferred = input.format ?? 'brief';
+  if (!formats.includes(preferred)) throw new Error('Choose a brief or checklist.');
+  const state = start(ws, preferred);
+  let stopped;
+  try {
+    for (let step = 0; step < maxSteps && !state.done; step++) {
+      signal?.throwIfAborted();
+      const options = optionsFor(ws, state);
+      const index = await choose({
+        task: ws.task, preferred, requirement: ws.requirements.find(item => item.id === state.plan[state.current])?.label,
+        options: structuredClone(options), last: structuredClone(state.trace.at(-1)), signal,
+      });
+      signal?.throwIfAborted();
+      if (!Number.isInteger(index) || !options[index]) throw new Error('Planner chose a tool outside the current options.');
+      const result = perform(ws, state, options[index]);
+      const selectedBy = options.length === 1 ? 'controller' : planner;
+      state.trace.at(-1).selectedBy = selectedBy;
+      onStep({ number: step + 1, tool: options[index].op, selectedBy, result: structuredClone(result) });
+    }
+    if (!state.done) stopped = 'Tool budget reached.';
+  } catch (error) {
+    stopped = signal?.aborted ? 'Run cancelled.' : String(error?.message ?? error);
+  }
+  const verification = verify(ws, state.sections);
+  return {
+    schema: 'briefwork-run/v1', task: ws.task, format: state.format ?? preferred, planner,
+    status: stopped ? 'stopped' : verification.supported === verification.total ? 'ready' : 'needs_review',
+    ...(stopped && { stopped }), plan: (state.plan.length ? state.plan : ws.requirements.map(item => item.id))
+      .map(id => ({ id, label: ws.requirements.find(item => item.id === id).label })),
+    sources: ws.sources, sections: state.sections, verification, trace: state.trace,
+  };
+}
+
+const singleLine = value => String(value).replace(/[\r\n]+/g, ' ').replace(/[<>]/g, c => c === '<' ? '&lt;' : '&gt;');
+const verbatim = value => singleLine(value).replace(/([\\\x60*_\[\]])/g, '\\$1');
+
+function markdown(run) {
+  const lines = ['# ' + singleLine(run.task), '', 'Status · ' + run.status.replaceAll('_', ' '),
+    'Source checks · ' + run.verification.supported + '/' + run.verification.total, ''];
+  if (run.stopped) lines.push('Run stopped · ' + singleLine(run.stopped), '');
+  for (const item of run.plan) {
+    const section = run.sections.find(entry => entry.id === item.id);
+    const evidence = section?.evidence ?? [];
+    lines.push(run.format === 'checklist' ? '- [' + (evidence.length ? 'x' : ' ') + '] ' + verbatim(item.label)
+      : '## ' + verbatim(item.label), '');
+    if (!evidence.length) lines.push('Source support still needed.', '');
+    for (const citation of evidence) {
+      lines.push('> ' + verbatim(citation.quote), '', 'Source · ' + verbatim(citation.name) + ' · line ' +
+        citation.line + ' · ' + citation.id, '');
+    }
+  }
+  return lines.join('\n');
+}
+
+const $ = id => document.getElementById(id);
+const h = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
+})[c]);
+const toolNames = {plan:'Plan',search:'Search sources',read:'Read source line',cite:'Select citation',
+  draft:'Draft section',gap:'Record gap',verify:'Check evidence',handoff:'Prepare handoff'};
+let sources = [], results, active, localModel, sourceRevision = 0;
+
+function status(message = '', error = false) {
+  $('notice').textContent = message;
+  $('notice').classList.toggle('error', error);
+}
+function renderSources() {
+  $('sources').innerHTML = sources.map(({ name }, index) => '<div class="source"><span>' + h(name) +
+    '</span><button type="button" data-source="' + index + '">Remove</button></div>').join('') ||
+    '<p>Upload .txt or .md files, or paste text below.</p>';
+}
+function fill(value) {
+  sourceRevision++;
+  $('task').value = value.task;
+  $('questions').value = value.requirements.join('\n');
+  $('format').value = value.format;
+  sources = structuredClone(value.sources);
+  renderSources();
+  invalidateResult();
+}
+function invalidateResult() {
+  if (results) clearOutput('Run the updated task to prepare a new handoff.');
+}
+function clearOutput(placeholder = 'Working through the requirements…') {
+  results = undefined;
+  $('trace').replaceChildren();
+  $('result').innerHTML = '<p>' + h(placeholder) + '</p>';
+  $('download-md').disabled = $('download-json').disabled = true;
+}
+
+function traceStep(step) {
+  const row = document.createElement('li');
+  const result = step.result;
+  const info = {
+    plan: () => result.steps.map(item => item.id).join(' → ') + ' · ' + result.format,
+    search: () => result.requirement + ' · ' + result.query + ' · ' + result.matches.length + ' result(s)',
+    read: () => result.name + ' · line ' + result.line,
+    cite: () => result.requirement + ' · ' + result.citation,
+    draft: () => result.requirement + ' · ' + result.citations + ' citation(s)',
+    gap: () => result.requirement,
+    verify: () => result.supported + '/' + result.total + ' with supporting excerpts',
+    handoff: () => result.status.replaceAll('_', ' '),
+  };
+  row.innerHTML = '<strong>' + h(toolNames[step.tool]) + '</strong>' + (step.selectedBy === 'ollama' ? ' <small>· Model choice</small>' : '') + '<p class="trace-meta">' +
+    h(info[step.tool]?.() ?? '') + '</p>';
+  $('trace').append(row);
+  $('trace').scrollTop = $('trace').scrollHeight;
+}
+
+function renderResult(run) {
+  results = run;
+  const label = { ready:'Ready for review', needs_review:'Review required', stopped:'Run stopped' }[run.status];
+  $('result').innerHTML = '<div class="outcome"><strong>' + h(label) + '</strong><p>' +
+    run.verification.supported + '/' + run.verification.total + ' questions have cited evidence.</p>' +
+    (run.stopped ? '<p>' + h(run.stopped) + '</p>' : '') + '</div>' +
+    run.plan.map(item => {
+      const section = run.sections.find(row => row.id === item.id);
+      const evidence = section?.evidence ?? [];
+      return '<article class="section"><h3>' + h(item.label) + '</h3>' +
+        (evidence.length ? evidence.map(citation => '<blockquote>' + h(citation.quote) +
+          '</blockquote><small>' + h(citation.name) + ' · line ' + citation.line + ' · ' + h(citation.id) + '</small>').join('') :
+          '<p class="gap">Source support still needed.</p>') + '</article>';
+    }).join('');
+  $('download-md').disabled = $('download-json').disabled = false;
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function localRun(input, signal) {
+  const response = await fetch('/api/run', { method:'POST',
+    headers:{ 'Content-Type':'application/json', Accept:'application/x-ndjson' }, body:JSON.stringify(input), signal });
+  if (!response.ok) throw new Error((await response.json()).error ?? 'Local model request failed.');
+  const stream = response.body.pipeThrough(new TextDecoderStream());
+  let pending = '', final;
+  function consume(line) {
+    if (!line) return;
+    const item = JSON.parse(line);
+    if (item.step) traceStep(item.step);
+    if (item.result) final = item.result;
+    if (item.error) throw new Error(item.error);
+  }
+  for await (const chunk of stream) {
+    pending += chunk;
+    const lines = pending.split('\n');
+    pending = lines.pop();
+    lines.forEach(consume);
+  }
+  consume(pending);
+  if (!final) throw new Error('Local stream ended before the handoff.');
+  return final;
+}
+
+$('sources').onclick = event => {
+  const button = event.target.closest('button[data-source]');
+  if (button && !active) { sources.splice(Number(button.dataset.source), 1); renderSources(); invalidateResult(); }
+};
+$('example').onclick = () => { if (!active) { fill(SAMPLE); status('Example loaded. Run the task or edit the brief.'); } };
+$('files').onchange = async event => {
+  const chosen = [...event.target.files];
+  event.target.value = '';
+  if (active || !chosen.length) return;
+  const revision = sourceRevision;
+  try {
+    if (sources.length + chosen.length > 12 || chosen.some(file => file.size > 320000)) {
+      throw new Error('Use up to 12 text files, each under 320 KB.');
+    }
+    const loaded = await Promise.all(chosen.map(async file => ({ name:file.name,
+      text: new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) })));
+    if (active || revision !== sourceRevision) return;
+    if (sources.length + loaded.length > 12) throw new Error('Keep up to 12 sources.');
+    sources.push(...loaded);
+    renderSources();
+    invalidateResult();
+    status('Added ' + loaded.length + ' source file(s).');
+  } catch (error) { status(error.message, true); }
+};
+$('add-source').onclick = () => {
+  if (active) return;
+  const name = $('source-name').value.trim(), text = $('source-text').value;
+  if (!name || !text.trim() || sources.length >= 12 || text.length > 160000) {
+    return status('Add a named text source. Keep up to 12 sources and 160,000 characters per source.', true);
+  }
+  sources.push({ name, text });
+  invalidateResult();
+  $('source-name').value = $('source-text').value = '';
+  renderSources();
+  status('Source added.');
+};
+
+function currentInput() {
+  return { task:$('task').value, requirements:$('questions').value.split('\n').map(line => line.trim()).filter(Boolean),
+    format:$('format').value, sources:structuredClone(sources) };
+}
+$('save-task').onclick = () => {
+  try {
+    const task = currentInput();
+    makeWorkspace(task);
+    download('briefwork-task.json', JSON.stringify(task, null, 2) + '\n', 'application/json');
+    status('Saved the task and its source text.');
+  } catch (error) { status(error.message, true); }
+};
+$('open-task').onclick = () => { if (!active) $('task-file').click(); };
+$('task-file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || active) return;
+  const revision = ++sourceRevision;
+  try {
+    if (file.size > 3000000) throw new Error('Use a task JSON under 3 MB.');
+    const task = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(await file.arrayBuffer()));
+    makeWorkspace(task);
+    task.format ??= 'brief';
+    if (!['brief','checklist'].includes(task.format)) throw new Error('Unknown output format.');
+    if (!active && revision === sourceRevision) { fill(task); status('Task and sources loaded.'); }
+  } catch (error) { if (!active && revision === sourceRevision) status(error.message, true); }
+};
+$('run').onclick = async () => {
+  if (active) return;
+  const controller = new AbortController();
+  active = controller;
+  for (const field of document.querySelectorAll('.intake button, .intake input, .intake textarea, .intake select')) {
+    field.disabled = field.id !== 'stop';
+  }
+  clearOutput();
+  status(localModel ? 'Waiting for the local model…' : 'Running tools in this tab…');
+  const input = currentInput();
+  try {
+    const run = localModel ? await localRun(input, controller.signal) : await runTask(input, {
+      onStep:traceStep, signal:controller.signal,
+      choose: async step => { await new Promise(resolve => setTimeout(resolve, 24)); return offlineChooser(step); },
+    });
+    renderResult(run);
+    status(run.status === 'stopped' ? run.stopped : 'Handoff prepared.', run.status === 'stopped');
+  } catch (error) {
+    $('result').innerHTML = '<p>Run ended before the handoff.</p>';
+    status(controller.signal.aborted ? 'Run cancelled.' : error.message, true);
+  } finally {
+    active = undefined;
+    for (const field of document.querySelectorAll('.intake button, .intake input, .intake textarea, .intake select')) {
+      field.disabled = field.id === 'stop';
+    }
+  }
+};
+for (const id of ['task','questions','format']) $(id).addEventListener('input', invalidateResult);
+$('stop').onclick = () => active?.abort();
+$('download-md').onclick = () => download('brief.md', markdown(results), 'text/markdown');
+$('download-json').onclick = () => download('run.json', JSON.stringify(results, null, 2) + '\n', 'application/json');
+if (REPLAY) {
+  $('replay').hidden = false;
+  $('replay').onclick = () => {
+    if (active) return;
+    fill(SAMPLE);
+    clearOutput();
+    REPLAY.trace.forEach(traceStep);
+    renderResult(REPLAY);
+    status('Recorded run from a local model. The browser displayed its saved tool trace.');
+  };
+}
+if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
+  fetch('/api/mode').then(res => res.json()).then(data => {
+    localModel = data.model;
+    $('mode').textContent = localModel ? 'Local Ollama · ' + localModel : 'Local browser tools';
+  }).catch(() => {});
+}
+fill(SAMPLE);
+</script></body></html>

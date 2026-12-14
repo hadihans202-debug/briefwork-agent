@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Briefwork Agent</title><style>/* STYLE */</style></head>
+<body><header><div class="shell top"><span class="identity">Briefwork Agent</span><span id="mode">Browser demo</span></div></header>
+<main class="shell"><section class="intro"><h1>Give the agent a brief.</h1><p>Add sources and questions. Follow the tool calls, review the cited lines, and decide what still needs review.</p></section>
+<div class="workspace">
+<section class="card intake" aria-labelledby="intake-title"><div class="heading"><h2 id="intake-title">Task setup</h2><button type="button" id="example">Load example</button></div>
+<label>Task<textarea id="task" rows="2" maxlength="300" placeholder="Prepare a handoff for the morning shift"></textarea></label>
+<label>Questions or checks <small>One per line, up to six</small><textarea id="questions" rows="4" placeholder="Which pickup window changed?&#10;Which inspection remains open?"></textarea></label>
+<label for="format">Output</label><select id="format"><option value="brief">Review brief</option><option value="checklist">Evidence checklist</option></select>
+<div class="heading sub"><h3>Sources</h3><label class="file-control">Add text files<input id="files" type="file" accept=".txt,.md,text/plain,text/markdown" multiple></label></div>
+<div id="sources"></div>
+<details id="paste"><summary>Paste source text</summary><label>Source name<input id="source-name" maxlength="140"></label><label>Text<textarea id="source-text" rows="4"></textarea></label><button type="button" id="add-source">Add source</button></details>
+<div class="actions"><button class="primary" type="button" id="run">Run task</button><button type="button" id="stop" disabled>Stop</button><button type="button" id="save-task">Save task</button><button type="button" id="open-task">Open task</button><input id="task-file" type="file" accept=".json,application/json" hidden></div>
+<p id="notice" role="status"></p></section>
+<div class="right"><section class="card result" aria-labelledby="result-title"><div class="heading"><h2 id="result-title">Handoff</h2><div class="actions"><button type="button" id="download-md" disabled>Markdown</button><button type="button" id="download-json" disabled>Run JSON</button></div></div>
+<div id="result"><p>Run a task to see its citations and open questions.</p></div></section>
+<section class="card" aria-labelledby="trace-title"><div class="heading"><h2 id="trace-title">Tool activity</h2><button type="button" id="replay" hidden>Open verified model run</button></div>
+<ol id="trace" aria-label="Tool calls"></ol></section>
+</div></div>
+</main><script>/* SCRIPT */</script></body></html>
